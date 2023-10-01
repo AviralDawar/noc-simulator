@@ -30,9 +30,11 @@ class Simulator():
     def run(self):
         simulator_context = {
             "sim_mode": self.sim_mode,
-            "routing_mode": self.routing_mode
+            "routing_mode": self.routing_mode,
+            "cycle_number": 0
         }
-        for i in range(0, self.max_sim_cycles):
+        for cycle in range(0, self.max_sim_cycles):
+            simulator_context["cycle_number"] = cycle
             for processing_element in self.processing_elements:
                 processing_element.run(simulator_context)
             for router in self.routers:
