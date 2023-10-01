@@ -1,0 +1,4 @@
+Cycle		Source		Destination		Flit
+0			0			8				524288
+1			0			8				5
+2			0			8				2
