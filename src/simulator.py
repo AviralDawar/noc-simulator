@@ -86,7 +86,7 @@ class Simulator():
 
         self.cycle_speed = max(time_period_cycle)
 
-        raise NotImplementedError
+        #raise NotImplementedError
 
     def run(self):
         simulator_context = {
