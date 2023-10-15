@@ -48,7 +48,7 @@ class Flit():
         else:
             return f"Type: {self.type}"
 
-#Testing the Flit Class
+# Testing the Flit Class
 '''
 flit1 = '00000000000000100000000000000100'  # head flit with src=1, dest=1
 flit2 = '00000000000000000000000000000101'  # body flit with data=1
