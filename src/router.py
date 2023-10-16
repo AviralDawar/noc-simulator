@@ -1,8 +1,14 @@
+from cross_bar import CrossBar
+from switch_allocator import SwitchAllocator
+
+
 class Router():
     # Set:
     #   cross_bar        = CrossBar()
     #   switch_allocator = SwitchAllocator()
     def __init__(self):
+        self.cross_bar = CrossBar()
+        self.switch_allocator = SwitchAllocator()
         raise NotImplementedError
 
     # since it is pipelined all units will run in the same clock cycle
