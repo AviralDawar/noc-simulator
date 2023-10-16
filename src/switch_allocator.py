@@ -29,6 +29,9 @@ class SwitchAllocator():
 				#in case of a body flit, do nothing
 				if(buffer.peek().type == "head"):
 					#implement the routing algorithm
+					
+					cross_bar.active_input_buffer = (buffer_name, buffer)
+
 					destination = buffer.peek().dest
 					x_curr = simulator_context.router_id % 3
 					y_curr = simulator_context.router_id // 3

@@ -51,8 +51,9 @@ class CrossBar():
 		if(self.active_input_buffer == None and self.active_output_port == None):
 			pass
 		else:
-			flit = self.active_input_buffer.pop()
-			#how do i push this flit to the active output port?
+			(buffer_name , buffer) = self.active_input_buffer
+			flit = buffer.pop()
+
 			self.active_output_port.push(flit)
 
 
