@@ -14,8 +14,7 @@ class ProcessingElement():
             simulator_context["logger"].log(
                 f"Processing element {self.id} received {flit} @{simulator_context['cycle_number']}")
             simulator_context["logger"].report(
-                f"{flit} received delay={(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
-
+                f"Buffer | ProcessingElement: {self.id} | {flit} | Delay: {(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
         if self.out_port is None:
             raise Exception(
                 f"Out port for processing element {self.id} not set")

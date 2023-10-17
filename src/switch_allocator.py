@@ -11,6 +11,8 @@ class SwitchAllocator():
                 continue
             simulator_context["logger"].log(
                 f"Switch allocator processed {buffer.peek()} from input buffer {buffer_name} @{simulator_context['cycle_number']}")
+            simulator_context["logger"].report(
+                f"SwitchAllocator | Router: {router_id} | {buffer.peek()} | Delay: {(simulator_context['cycle_number'] - buffer.peek().insertion_cycle) * simulator_context['cycle_delay']}")
             if buffer.peek().type == "head":
                 destination = buffer.peek().dest
                 x_curr = router_id % 3

@@ -60,3 +60,5 @@ class CrossBar():
                 self.out_ports[out_port_name].push(flit)
                 simulator_context["logger"].log(
                     f"Cross bar in router {router_id} pushed {flit} from input buffer {buffer_name} to out port {out_port_name} @{simulator_context['cycle_number']}")
+                simulator_context["logger"].report(
+                f"CrossBar | Router: {router_id} | {flit} | Delay: {(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")

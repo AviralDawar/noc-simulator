@@ -23,6 +23,8 @@ class Buffer():
             self.committed_buffer.append(flit)
             simulator_context["logger"].log(
                 f"Buffer in router {router_id}, input buffer name {input_buffer_name} readied {flit} @{simulator_context['cycle_number']}")
+            simulator_context["logger"].report(
+                f"Buffer: {input_buffer_name} | Router: {router_id} | {flit} | Delay: {(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
         if len(self.uncommitted_buffer) > 0:
             flit = self.uncommitted_buffer.pop(0)
             self.ready_buffer.append(flit)
