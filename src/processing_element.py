@@ -1,26 +1,26 @@
-class ProcessingElement():
+from buffer import Buffer
 
-    # Constructs a ProcessingElement with a given id
-    # id - unique identifier of the pe
-    #
-    # Also set:
-    #   out_port    = None
-    #   flit_buffer = []
-    # - out_port will be later used to store a reference to
-    #   the local port on the router.
-    # - flit_buffer stores a list of tuples (cycle number, Flit object)
-    #   sorted by their cycle number
+
+class ProcessingElement():
     def __init__(self, id):
         self.id = id
         self.out_port = None
+        self.input_buffer = Buffer()
         self.flit_buffer = []
-    
-    
-    # if the cycle number matches the head of the flit_buffer
-    # pop out the tuple and insert the flit into the out_port
-    # buffer(refer buffer.py for function call to insert)
 
     def run(self, simulator_context):
-        if len(self.flit_buffer)>0 and self.flit_buffer[0][0]==simulator_context.cycle:
-            flit = self.flit_buffer.pop(0)
-            self.out_port.push(self, flit)
+        if len(self.input_buffer.uncommitted_buffer) > 0:
+            flit = self.input_buffer.uncommitted_buffer.pop(0)
+            simulator_context["logger"].log(
+                f"Processing element {self.id} received {flit} @{simulator_context['cycle_number']}")
+            simulator_context["logger"].report(
+                f"{flit} received delay={(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
+
+        if self.out_port is None:
+            raise Exception(
+                f"Out port for processing element {self.id} not set")
+        if len(self.flit_buffer) > 0 and self.flit_buffer[0][0] == simulator_context["cycle_number"]:
+            _, flit = self.flit_buffer.pop(0)
+            self.out_port.push(flit)
+            simulator_context["logger"].log(
+                f"Processing element {self.id} pushing {flit} @{simulator_context['cycle_number']}")

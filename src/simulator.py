@@ -1,99 +1,81 @@
 from flit import *
+from router import Router
 from processing_element import *
 
+class Logger():
+    def __init__(self):
+        self.log_file = open("./log.txt", "w")
+        self.report_file = open("./report.txt", "w")
+
+    def __del__(self):
+        self.log_file.close()
+        self.report_file.close()
+
+    def log(self, string):
+        print(string)
+        self.log_file.write(f"{string}\n")
+
+    def report(self, string):
+        self.report_file.write(f"{string}\n")
+
 class Simulator():
-
-    # Set:
-    #   routers             = []
-    #   processing_elements = []
-    #   cycle_speed         = 1  
-    #   sim_mode            = "PVA"  , should be one of PVA or PVS
-    #   routing_mode        = "XY"   , should be one of XY or YX
-    #   max_sim_ticks       = 10**6  , should be an integer
-    # Create two arrays of processing elements and routers with 
-    # 9 ProcessingElements and 9 routers respectively.
-    # Interconnect the processing elements and routers with each other.
-    # Parse the traffic file and add flits to the flit_buffer of the processing
-    # elements. 
-    # Parse the delays file and set the cycle_speed of the simulator
     def __init__(
-            self, traffic_file_path, delays_file_path, 
-            sim_mode="PVA", routing_mode="XY", max_sim_cycles=10**6
-        ):
-        self.traffic_file_path = traffic_file_path
-        self.delays_file_path = delays_file_path
-        if sim_mode is not None:
-            self.sim_mode = sim_mode
-        if sim_mode is not None:
-            self.routing_mode = routing_mode
-        if sim_mode is not None:
-            self.max_sim_cycles = max_sim_cycles
-        #raise NotImplementedError
+        self, traffic_file_path, delays_file_path,
+        sim_mode="PVA", routing_mode="XY", max_sim_cycles=10**6
+    ):
+        self.routers = [Router(id) for id in range(9)]
+        self.processing_elements = [ProcessingElement(id) for id in range(9)]
 
-    # Prase the traffic file called from init 
+        for router, processing_element in zip(self.routers, self.processing_elements):
+            processing_element.out_port = router.cross_bar.input_buffers["pe"]
+            router.cross_bar.out_ports["pe"] = processing_element.input_buffer
+        for x in range(3):
+            for y in range(3):
+                if x > 0:
+                    self.routers[x + y*3].cross_bar.out_ports["west"] = \
+                        self.routers[(x - 1) + y*3].cross_bar.input_buffers["east"]
+                if x < 2:
+                    self.routers[x + y*3].cross_bar.out_ports["east"] = \
+                        self.routers[(x + 1) + y*3].cross_bar.input_buffers["west"]
+                if y > 0:
+                    self.routers[x + y*3].cross_bar.out_ports["south"] = \
+                        self.routers[x + (y - 1)*3].cross_bar.input_buffers["north"]
+                if y < 2:
+                    self.routers[x + y*3].cross_bar.out_ports["north"] = \
+                        self.routers[x + (y + 1)*3].cross_bar.input_buffers["south"]
+
+        if sim_mode not in ["PVA", "PVS"]:
+            raise Exception("Unsupported simulation mode")
+        if routing_mode not in ["XY", "YX"]:
+            raise Exception("Unsupported routing mode")
+
+        self.sim_mode       = sim_mode
+        self.routing_mode   = routing_mode
+        self.max_sim_cycles = int(max_sim_cycles)
+
+        self.parse_traffic_file(traffic_file_path)
+        self.parse_delay_file(delays_file_path)
+
     def parse_traffic_file(self, traffic_file_path):
+        with open(traffic_file_path, 'r') as traffic_file:
+            next(traffic_file)
+            for line in traffic_file:
+                cycle_num, src, _, raw_flit = line.strip('\n').split()
+                self.processing_elements[int(src)].flit_buffer.append((int(cycle_num), Flit(raw_flit, int(cycle_num))))
 
-        traffic_file = open(traffic_file_path, 'r')
-        traffic_list = []
-
-        lst = traffic_file.readlines()
-
-        for i in lst:
-            # print(i.strip('\n').split())
-            traffic_list.append(i.strip('\n').split())
-
-        processingele = ProcessingElement()
-
-        for i in traffic_list:
-            cycle_num = i[0]
-            if i[3][-2:] == '00':
-                flit = Flit()
-                flit.type = 'head'
-                flit.src = i[1]
-                flit.dest = i[2]
-
-            elif i[3][-2:] == '01':
-                flit = Flit()
-                flit.type = 'body'
-                flit.payload = sum(x * 2**i for i, x in enumerate(reversed(i[3][:-2])))
-
-            elif i[3][-2:] == '10':
-                flit = Flit()
-                flit.type = 'tail'
- 
-            processingele.flit_buffer.append((cycle_num, flit))
-
-        #raise NotImplementedError
-
-    # Parse the delays file called from init
     def parse_delay_file(self, delays_file_path):
-
-        delay_file = open(delays_file_path, 'r')
-        delay_list = []
-
-        lst = delay_file.readlines()
-
-        for i in lst:
-            # print(i.strip('\n').split())
-            delay_list.append(i.strip('\n').split())
-
-
-        time_period_cycle = []
-        for i in delay_list:
-            time_period_cycle.append(max(i))
-        
-        print(time_period_cycle)
-
-        self.cycle_speed = max(time_period_cycle)
-
-        #raise NotImplementedError
+        with open(delays_file_path, 'r') as delays_file:
+            next(delays_file)
+            sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
+            self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
 
     def run(self):
         simulator_context = {
             "sim_mode": self.sim_mode,
             "routing_mode": self.routing_mode,
             "cycle_number": 0,
-            "cycle_speed": self.cycle_speed
+            "cycle_delay": self.cycle_delay,
+            "logger": Logger()
         }
         for cycle in range(0, self.max_sim_cycles):
             simulator_context["cycle_number"] = cycle
@@ -103,7 +85,4 @@ class Simulator():
             for router in self.routers:
                 router.run(simulator_context)
 
-if __name__ == '__main__':
-    file = 'delay.txt'
-    sim = Simulator(file, file)
-    sim.parse_delay_file(file)
+        simulator_context["logger"].log(f"Max cycle count reached. Stopping simulator.")

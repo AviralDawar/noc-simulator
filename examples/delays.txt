@@ -1,2 +1,2 @@
-SA		XBAR	Buffer
-1		1		1
+SA    XBAR  Buffer
+1    1      1
