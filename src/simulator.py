@@ -1,6 +1,9 @@
 from flit import *
 from router import Router
 from processing_element import *
+import matplotlib.pyplot as plt
+import numpy as np
+import scipy.stats as stats
 
 class Logger():
     def __init__(self):
@@ -64,10 +67,25 @@ class Simulator():
                 self.processing_elements[int(src)].flit_buffer.append((int(cycle_num), Flit(raw_flit, int(cycle_num))))
 
     def parse_delay_file(self, delays_file_path):
-        with open(delays_file_path, 'r') as delays_file:
-            next(delays_file)
-            sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
-            self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+
+        if self.sim_mode == 'PVA':
+            with open(delays_file_path, 'r') as delays_file:
+                next(delays_file)
+                sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
+                self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+                self.router_delays = [self.cycle_delay]*9
+
+        elif self.sim_mode == 'PVS':
+                next(delays_file)
+                sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
+                self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+
+                mean = self.cycle_delay
+                sigma = 0.1*self.cycle_delay
+                
+                x = np.linspace(mean - 3*sigma, mean + 3*sigma, 9)
+                self.router_delays = stats.norm.pdf(x, mean, sigma)
+
 
     def run(self):
         simulator_context = {
