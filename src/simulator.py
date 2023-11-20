@@ -62,9 +62,30 @@ class Simulator():
     def parse_traffic_file(self, traffic_file_path):
         with open(traffic_file_path, 'r') as traffic_file:
             next(traffic_file)
-            for line in traffic_file:
-                cycle_num, src, _, raw_flit = line.strip('\n').split()
-                self.processing_elements[int(src)].flit_buffer.append((int(cycle_num), Flit(raw_flit, int(cycle_num))))
+
+            lines = [line.strip('\n') for line in traffic_file]
+            # Sort the lines by cycle number and source
+            lines.sort(key=lambda line: (int(line.split()[0]), int(line.split()[1])))
+
+            expected_flit_type_per_src = {}
+            next_flit_type = {"head": "body", "body": "tail", "tail": "head"}
+            for line in lines:
+                cycle_num, src_str, _, raw_flit = line.strip('\n').split()
+                src = int(src_str)
+                flit_obj = Flit(raw_flit, int(cycle_num))
+
+                if src not in expected_flit_type_per_src:
+                    expected_flit_type_per_src[src] = "head"
+                
+                if flit_obj.type != expected_flit_type_per_src[src]:
+                    raise ValueError(f"Unexpected flit type for source {src}. Expected {expected_flit_type_per_src[src]}, got {flit_obj.type}.")
+
+                expected_flit_type_per_src[src] = next_flit_type[flit_obj.type]
+                self.processing_elements[src].flit_buffer.append((int(cycle_num), flit_obj))
+
+            for src, expected_type in expected_flit_type_per_src.items():
+                if expected_type != "head":
+                    raise ValueError(f"Incomplete flit sequence for source {src}. Last flit was not a 'tail'.")
 
     def parse_delay_file(self, delays_file_path):
 
