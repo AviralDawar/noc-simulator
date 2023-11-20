@@ -69,10 +69,19 @@ class Simulator():
 
             expected_flit_type_per_src = {}
             next_flit_type = {"head": "body", "body": "tail", "tail": "head"}
+            used_cycles_per_src = {}
+
             for line in lines:
-                cycle_num, src_str, _, raw_flit = line.strip('\n').split()
+                cycle_num_str, src_str, _, raw_flit = line.strip('\n').split()
+                cycle_num = int(cycle_num_str)
                 src = int(src_str)
                 flit_obj = Flit(raw_flit, int(cycle_num))
+
+                if src not in used_cycles_per_src:
+                    used_cycles_per_src[src] = set()
+                if cycle_num in used_cycles_per_src[src]:
+                    raise ValueError(f"Duplicate flit cycle detected for source {src} at cycle {cycle_num}.")
+                used_cycles_per_src[src].add(cycle_num)
 
                 if src not in expected_flit_type_per_src:
                     expected_flit_type_per_src[src] = "head"
