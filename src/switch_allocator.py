@@ -21,17 +21,33 @@ class SwitchAllocator():
                 y_dest = destination // 3
 
                 # XY routing
-                target_port_name = None
-                if x_curr < x_dest:
-                    target_port_name = "east"
-                elif x_curr > x_dest:
-                    target_port_name = "west"
-                elif y_curr < y_dest:
-                    target_port_name = "north"
-                elif y_curr > y_dest:
-                    target_port_name = "south"
+                if(simulator_context.routing_mode == "XY"):
+                    target_port_name = None
+                    if x_curr < x_dest:
+                        target_port_name = "east"
+                    elif x_curr > x_dest:
+                        target_port_name = "west"
+                    elif y_curr < y_dest:
+                        target_port_name = "north"
+                    elif y_curr > y_dest:
+                        target_port_name = "south"
+                    else:
+                        target_port_name = "pe"
+                
+                # YX routing
                 else:
-                    target_port_name = "pe"
+                    target_port_name = None
+                    if y_curr < y_dest:
+                        target_port_name = "north"
+                    elif y_curr > y_dest:
+                        target_port_name = "south"
+                    elif x_curr < x_dest:
+                        target_port_name = "east"
+                    elif x_curr > x_dest:
+                        target_port_name = "west"
+                    else:
+                        target_port_name = "pe"
+
 
                 if not cross_bar.port_in_use[target_port_name]:
                     cross_bar.port_in_use[target_port_name].imm_set(True)
