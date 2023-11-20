@@ -1,6 +1,9 @@
 from flit import *
 from router import Router
 from processing_element import *
+import matplotlib.pyplot as plt
+import numpy as np
+import scipy.stats as stats
 
 class Logger():
     def __init__(self):
@@ -59,15 +62,60 @@ class Simulator():
     def parse_traffic_file(self, traffic_file_path):
         with open(traffic_file_path, 'r') as traffic_file:
             next(traffic_file)
-            for line in traffic_file:
-                cycle_num, src, _, raw_flit = line.strip('\n').split()
-                self.processing_elements[int(src)].flit_buffer.append((int(cycle_num), Flit(raw_flit, int(cycle_num))))
+
+            lines = [line.strip('\n') for line in traffic_file]
+            # Sort the lines by cycle number and source
+            lines.sort(key=lambda line: (int(line.split()[0]), int(line.split()[1])))
+
+            expected_flit_type_per_src = {}
+            next_flit_type = {"head": "body", "body": "tail", "tail": "head"}
+            used_cycles_per_src = {}
+
+            for line in lines:
+                cycle_num_str, src_str, _, raw_flit = line.strip('\n').split()
+                cycle_num = int(cycle_num_str)
+                src = int(src_str)
+                flit_obj = Flit(raw_flit, int(cycle_num))
+
+                if src not in used_cycles_per_src:
+                    used_cycles_per_src[src] = set()
+                if cycle_num in used_cycles_per_src[src]:
+                    raise ValueError(f"Duplicate flit cycle detected for source {src} at cycle {cycle_num}.")
+                used_cycles_per_src[src].add(cycle_num)
+
+                if src not in expected_flit_type_per_src:
+                    expected_flit_type_per_src[src] = "head"
+                
+                if flit_obj.type != expected_flit_type_per_src[src]:
+                    raise ValueError(f"Unexpected flit type for source {src}. Expected {expected_flit_type_per_src[src]}, got {flit_obj.type}.")
+
+                expected_flit_type_per_src[src] = next_flit_type[flit_obj.type]
+                self.processing_elements[src].flit_buffer.append((int(cycle_num), flit_obj))
+
+            for src, expected_type in expected_flit_type_per_src.items():
+                if expected_type != "head":
+                    raise ValueError(f"Incomplete flit sequence for source {src}. Last flit was not a 'tail'.")
 
     def parse_delay_file(self, delays_file_path):
-        with open(delays_file_path, 'r') as delays_file:
-            next(delays_file)
-            sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
-            self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+
+        if self.sim_mode == 'PVA':
+            with open(delays_file_path, 'r') as delays_file:
+                next(delays_file)
+                sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
+                self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+                self.router_delays = [self.cycle_delay]*9
+
+        elif self.sim_mode == 'PVS':
+                next(delays_file)
+                sa_delay, xbar_delay, buffer_delay = list(map(int, delays_file.readline().strip('\n').split()))
+                self.cycle_delay = max(sa_delay, xbar_delay, buffer_delay)
+
+                mean = self.cycle_delay
+                sigma = 0.1*self.cycle_delay
+                
+                x = np.linspace(mean - 3*sigma, mean + 3*sigma, 9)
+                self.router_delays = stats.norm.pdf(x, mean, sigma)
+
 
     def run(self):
         simulator_context = {
