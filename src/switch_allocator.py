@@ -21,7 +21,7 @@ class SwitchAllocator():
                 y_dest = destination // 3
 
                 # XY routing
-                if(simulator_context.routing_mode == "XY"):
+                if(simulator_context["routing_mode"] == "XY"):
                     target_port_name = None
                     if x_curr < x_dest:
                         target_port_name = "east"
