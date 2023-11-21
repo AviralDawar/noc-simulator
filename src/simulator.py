@@ -21,6 +21,8 @@ class Logger():
     def report(self, string):
         self.report_file.write(f"{string}\n")
 
+    
+
 class Simulator():
     def __init__(
         self, traffic_file_path, delays_file_path,
@@ -116,6 +118,38 @@ class Simulator():
                 x = np.linspace(mean - 3*sigma, mean + 3*sigma, 9)
                 self.router_delays = stats.norm.pdf(x, mean, sigma)
 
+    def flits_graph(self):
+        connections = [f"{i}-{port}" for i in range(9) for port in ["north", "south", "west", "east", "pe"]]
+        pva_data = [router.cross_bar.flits_sent[conn] for router in self.routers for conn in connections]
+        pvs_data = [router.cross_bar.flits_sent[conn] for router in self.routers for conn in connections]
+        pva_data = np.array(pva_data).reshape((9, -1))
+        pvs_data = np.array(pvs_data).reshape((9, -1))
+        plt.figure(figsize=(12, 6))
+        index = np.arange(len(connections))
+        for i, (data, label) in enumerate(zip([pva_data, pvs_data], ['PVA', 'PVS'])):
+            plt.bar(index + i * 0.35, data[i], 0.35, alpha=0.7, label=label)
+        plt.xlabel('Connections')
+        plt.ylabel('Number of Flits Sent')
+        plt.title('Flits Sent Over Connections')
+        plt.xticks(index + 0.35 / 2, connections, rotation=45)
+        plt.legend()
+        plt.tight_layout()
+        plt.savefig("graph1.png")
+        plt.show()
+
+
+    def latency_graph(self, pva_latencies, pvs_latencies):
+        plt.figure(figsize=(10, 6))
+        plt.plot(pva_latencies, label='PVA', marker='o')
+        plt.plot(pvs_latencies, label='PVS', marker='x')
+        plt.xlabel('Packets Sent')
+        plt.ylabel('Latency (Clock Cycles)')
+        plt.title('Packet Transfer Latency')
+        plt.legend()
+        plt.grid(True)
+        plt.tight_layout()
+        plt.savefig("graph2.png")
+        plt.show()
 
     def run(self):
         simulator_context = {
@@ -125,6 +159,8 @@ class Simulator():
             "cycle_delay": self.cycle_delay,
             "logger": Logger()
         }
+        pva_latencies = []
+        pvs_latencies = []
         for cycle in range(0, self.max_sim_cycles):
             simulator_context["cycle_number"] = cycle
 
@@ -132,5 +168,20 @@ class Simulator():
                 processing_element.run(simulator_context)
             for router in self.routers:
                 router.run(simulator_context)
+                for connection, flits_sent in router.cross_bar.flits_sent.items():
+                    if self.sim_mode == 'PVA':
+                        if isinstance(flits_sent, (list, tuple)):  
+                            for flit in flits_sent: 
+                                if flit.arrival_time is not None:
+                                    latency = cycle - flit.arrival_time 
+                                    pva_latencies.append(latency)
+                    elif self.sim_mode == 'PVS':
+                        if isinstance(flits_sent, (list, tuple)): 
+                            for flit in flits_sent: 
+                                if flit.arrival_time is not None:
+                                    latency = cycle - flit.arrival_time 
+                                    pvs_latencies.append(latency)
 
+        self.flits_graph()
+        self.latency_graph(pva_latencies, pvs_latencies)
         simulator_context["logger"].log(f"Max cycle count reached. Stopping simulator.")

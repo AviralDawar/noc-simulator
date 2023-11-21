@@ -1,5 +1,5 @@
 from buffer import Buffer
-
+from collections import defaultdict
 
 class StatefulBool():
     def __init__(self, value=False):
@@ -22,6 +22,7 @@ class StatefulBool():
 
 class CrossBar():
     def __init__(self):
+        self.flits_sent = defaultdict(int)
         self.out_ports = {
             "north": None,
             "south": None,
@@ -62,3 +63,5 @@ class CrossBar():
                     f"Cross bar in router {router_id} pushed {flit} from input buffer {buffer_name} to out port {out_port_name} @{simulator_context['cycle_number']}")
                 simulator_context["logger"].report(
                 f"CrossBar | Router: {router_id} | {flit} | Delay: {(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
+                connection_name = f"{router_id}-{out_port_name}"
+                self.flits_sent[connection_name] += 1

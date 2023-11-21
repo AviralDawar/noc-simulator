@@ -3,6 +3,7 @@ class Flit():
 
         flit_type = flit[30:32]
         self.insertion_cycle = insertion_cycle
+        self.arrival_time = None 
         if flit_type == "00":
             self.type = "head"
             self.src = int(flit[15:30], 2)
@@ -14,6 +15,9 @@ class Flit():
             self.type = "tail"
         else:
             raise Exception("Unknown flit type")
+        
+    def set_arrival_time(self, cycle_number):
+        self.arrival_time = cycle_number
 
     def __str__(self):
         if self.type == "head":
