@@ -1,6 +1,13 @@
+import numpy as np
+
 class SwitchAllocator():
-    def __init__(self):
-        pass
+    def __init__(self, delay, sim_mode):
+        if sim_mode == 'PVA':
+            self.delay = delay
+        else:
+            sigma = delay * 0.1
+            self.delay = np.clip(np.random.normal(
+                delay, sigma), delay - 3 * sigma, delay + 3 * sigma)
 
     def run(self, simulator_context, cross_bar, router_id):
         for port_name in cross_bar.port_in_use:

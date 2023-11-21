@@ -1,5 +1,13 @@
+import numpy as np
+
 class Buffer():
-    def __init__(self):
+    def __init__(self, delay, sim_mode):
+        if sim_mode == 'PVA':
+            self.delay = delay
+        else:
+            sigma = delay * 0.1
+            self.delay = np.clip(np.random.normal(
+                delay, sigma), delay - 3 * sigma, delay + 3 * sigma)
         self.committed_buffer = []
         self.ready_buffer = []
         self.uncommitted_buffer = []
@@ -28,3 +36,13 @@ class Buffer():
         if len(self.uncommitted_buffer) > 0:
             flit = self.uncommitted_buffer.pop(0)
             self.ready_buffer.append(flit)
+
+            prev_key = flit.curr_unit
+            curr_key = f"r-{router_id}"
+            link_key = ""
+            if prev_key < curr_key:
+                link_key = prev_key +"---"+curr_key
+            else:
+                link_key = curr_key +"---"+ prev_key
+            flit.curr_unit = curr_key
+            simulator_context['flit_travel_record'][link_key] += 1
