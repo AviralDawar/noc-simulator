@@ -15,5 +15,5 @@ simulator = Simulator(traffic_file_path,
                       delays_file_path, max_sim_cycles=500, routing_mode=routing_algorithm)
 simulator.run()
 simulator = Simulator(traffic_file_path,
-                      delays_file_path, max_sim_cycles=500, routing_mode=routing_algorithm)
+                      delays_file_path, max_sim_cycles=500, routing_mode=routing_algorithm, sim_mode="PVS")
 simulator.run()

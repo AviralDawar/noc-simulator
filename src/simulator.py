@@ -88,14 +88,14 @@ class Simulator():
                 raw_flit_body = raw_packet[part_size:2*part_size]
                 raw_flit_tail = raw_packet[2*part_size:]
 
-                flit_head = Flit(raw_flit_head, int(cycle_num))
-                flit_body = Flit(raw_flit_body, int(cycle_num) + 1)
-                flit_tail = Flit(raw_flit_tail, int(cycle_num) + 2)
+                flit_head = Flit(raw_flit_head, int(cycle_num), f"pe-{int(src_str)}")
+                flit_body = Flit(raw_flit_body, int(cycle_num) + 1, f"pe-{int(src_str)}")
+                flit_tail = Flit(raw_flit_tail, int(cycle_num) + 2, f"pe-{int(src_str)}")
 
                 if src not in used_cycles_per_src:
                     used_cycles_per_src[src] = set()
-                if (cycle_num or cycle_num + 1 or cycle_num + 2) in used_cycles_per_src[src]: ## TODO: Check if this is correct
-                    raise ValueError(f"Duplicate flit cycle detected for source {src} at cycle {cycle_num}.")
+                # if (cycle_num or cycle_num + 1 or cycle_num + 2) in used_cycles_per_src[src]: ## TODO: Check if this is correct
+                #     raise ValueError(f"Duplicate flit cycle detected for source {src} at cycle {cycle_num}.")
                 used_cycles_per_src[src].add(cycle_num)
 
                 self.processing_elements[src].flit_buffer.append((int(cycle_num), flit_head))
