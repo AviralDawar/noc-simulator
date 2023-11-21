@@ -58,8 +58,50 @@ class Simulator():
         self.routing_mode   = routing_mode
         self.max_sim_cycles = int(max_sim_cycles)
 
-        self.parse_traffic_file(traffic_file_path)
-        self.parse_delay_file(delays_file_path)
+        if(traffic_file_path == "./examples/traffic.txt"):
+            self.parse_traffic_file(traffic_file_path)
+            self.parse_delay_file(delays_file_path)
+        else:
+            self.parse_modified_traffic_file(traffic_file_path)
+            self.parse_delay_file(delays_file_path)
+            
+
+    def parse_modified_traffic_file(self, traffic_file_path):
+        with open(traffic_file_path, 'r') as traffic_file:
+            next(traffic_file)
+            lines = [line.strip('\n') for line in traffic_file]
+            # Sort the lines by cycle number and source
+            lines.sort(key=lambda line: (int(line.split()[0]), int(line.split()[1])))
+
+            used_cycles_per_src = {}
+
+            for line in lines:
+                cycle_num_str, src_str, raw_packet = line.strip('\n').split()
+                cycle_num = int(cycle_num_str)
+                src = int(src_str)
+
+                part_size = len(raw_packet) // 3
+
+                # Divide raw_packet into three equal parts
+                raw_flit_head = raw_packet[:part_size]
+                raw_flit_body = raw_packet[part_size:2*part_size]
+                raw_flit_tail = raw_packet[2*part_size:]
+
+                flit_head = Flit(raw_flit_head, int(cycle_num))
+                flit_body = Flit(raw_flit_body, int(cycle_num) + 1)
+                flit_tail = Flit(raw_flit_tail, int(cycle_num) + 2)
+
+                if src not in used_cycles_per_src:
+                    used_cycles_per_src[src] = set()
+                if (cycle_num or cycle_num + 1 or cycle_num + 2) in used_cycles_per_src[src]: ## TODO: Check if this is correct
+                    raise ValueError(f"Duplicate flit cycle detected for source {src} at cycle {cycle_num}.")
+                used_cycles_per_src[src].add(cycle_num)
+
+                self.processing_elements[src].flit_buffer.append((int(cycle_num), flit_head))
+                self.processing_elements[src].flit_buffer.append((int(cycle_num) + 1, flit_body))
+                self.processing_elements[src].flit_buffer.append((int(cycle_num) + 2, flit_tail))
+
+
 
     def parse_traffic_file(self, traffic_file_path):
         with open(traffic_file_path, 'r') as traffic_file:
