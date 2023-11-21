@@ -186,6 +186,7 @@ class Simulator():
             "cycle_delay": self.cycle_delay,
             "arrived_flit_buffer": [],           # all flits that have reached their target pe
             "flit_travel_record": {},            # the number of flits that travelled through a connection
+            "was_idle": True,
             "logger": Logger(self.sim_mode)
         }
         
@@ -198,11 +199,16 @@ class Simulator():
 
         for cycle in range(0, self.max_sim_cycles):
             simulator_context["cycle_number"] = cycle
+            simulator_context["was_idle"] = True
 
             for processing_element in self.processing_elements:
                 processing_element.run(simulator_context)
             for router in self.routers:
                 router.run(simulator_context)
+            if simulator_context["was_idle"]:
+                simulator_context["logger"].log(
+                        f"Current cycle was idle @{simulator_context['cycle_number']}")
+                    
 
         self.generate_graphs(simulator_context)
         simulator_context["logger"].log(

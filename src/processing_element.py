@@ -40,9 +40,12 @@ class ProcessingElement():
         if has_multiple:
             simulator_context["logger"].log(
                 f"Processing element {self.id} has multiple flits for cycle numbers: {multiple_flit_cycles}")
+            simulator_context["logger"].log(
+                f"Excess flits dropped!")
 
         if len(self.flit_buffer) > 0 and self.flit_buffer[0][0] == simulator_context["cycle_number"]:
             _, flit = self.flit_buffer.pop(0)
             self.out_port.push(flit)
             simulator_context["logger"].log(
                 f"Processing element {self.id} pushing {flit} @{simulator_context['cycle_number']}")
+            simulator_context["was_idle"] = False

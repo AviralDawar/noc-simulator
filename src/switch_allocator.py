@@ -16,6 +16,7 @@ class SwitchAllocator():
         for buffer_name, buffer in cross_bar.input_buffers.items():
             if buffer.peek() is None:
                 continue
+            simulator_context["was_idle"] = False
             simulator_context["logger"].log(
                 f"Switch allocator processed {buffer.peek()} from input buffer {buffer_name} @{simulator_context['cycle_number']}")
             simulator_context["logger"].report(
@@ -59,7 +60,23 @@ class SwitchAllocator():
                 if not cross_bar.port_in_use[target_port_name]:
                     cross_bar.port_in_use[target_port_name].imm_set(True)
                     cross_bar.connections[buffer_name] = target_port_name
+                else:
+                    simulator_context["logger"].log(
+                        f"Switch allocator in router {router_id} detected out of order flit {buffer.peek()} from input buffer {buffer_name} @{simulator_context['cycle_number']}")
+                    simulator_context["logger"].log(
+                        f"\tFlit will be dropped and simulation will continue!")
 
             elif buffer.peek().type == "tail":
-                cross_bar.port_in_use[cross_bar.connections[buffer_name]].set(
-                    False)
+                if cross_bar.port_in_use[cross_bar.connections[buffer_name]]:
+                    cross_bar.port_in_use[cross_bar.connections[buffer_name]].set(
+                        False)
+                else:
+                    simulator_context["logger"].log(
+                        f"Switch allocator in router {router_id} detected out of order flit {buffer.peek()} from input buffer {buffer_name} @{simulator_context['cycle_number']}")
+                    simulator_context["logger"].log(
+                        f"\tFlit will be dropped and simulation will continue!")
+            elif not cross_bar.port_in_use[cross_bar.connections[buffer_name]]:
+                    simulator_context["logger"].log(
+                        f"Switch allocator in router {router_id} detected out of order flit {buffer.peek()} from input buffer {buffer_name} @{simulator_context['cycle_number']}")
+                    simulator_context["logger"].log(
+                        f"\tFlit will be dropped and simulation will continue!")

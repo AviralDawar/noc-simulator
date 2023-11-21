@@ -33,6 +33,7 @@ class Buffer():
                 f"Buffer in router {router_id}, input buffer name {input_buffer_name} readied {flit} @{simulator_context['cycle_number']}")
             simulator_context["logger"].report(
                 f"Buffer: {input_buffer_name} | Router: {router_id} | {flit} | Delay: {(simulator_context['cycle_number'] - flit.insertion_cycle) * simulator_context['cycle_delay']}")
+            simulator_context["was_idle"] = False
         if len(self.uncommitted_buffer) > 0:
             flit = self.uncommitted_buffer.pop(0)
             self.ready_buffer.append(flit)
@@ -46,3 +47,4 @@ class Buffer():
                 link_key = curr_key +"---"+ prev_key
             flit.curr_unit = curr_key
             simulator_context['flit_travel_record'][link_key] += 1
+            simulator_context["was_idle"] = False

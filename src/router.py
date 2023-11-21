@@ -15,8 +15,6 @@ class Router():
         for _, buffer in self.cross_bar.input_buffers.items():
             self.max_delay = max(self.max_delay, buffer.delay)
 
-        print(f"Router {id} received delay {self.max_delay}")
-
     def run(self, simulator_context):
         if simulator_context['sim_mode'] == 'PVS':
             if (simulator_context["cycle_number"] - self.last_run_cycle) < self.max_delay:
